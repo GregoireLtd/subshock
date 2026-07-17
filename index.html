@@ -1,18 +1,747 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>What Are You Actually Paying? — Subscription Calculator</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SubShock — What are your subscriptions really costing you?</title>
+<meta name="description" content="Add up every subscription you're paying for and see your real yearly total in under 60 seconds. Free, no signup.">
+<meta name="theme-color" content="#1C1B18">
+<link rel="canonical" href="https://subshock.co.uk/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='14' fill='%231C1B18'/%3E%3Ctext x='50' y='68' font-family='Georgia,serif' font-size='58' font-weight='bold' fill='%23B23A2E' text-anchor='middle'%3E%C2%A3%3C/text%3E%3C/svg%3E">
+
+<!-- Open Graph / social link preview -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SubShock">
+<meta property="og:title" content="SubShock — What are your subscriptions really costing you?">
+<meta property="og:description" content="Add up every subscription you're paying for. Get your real yearly total in under 60 seconds. Free, no signup.">
+<meta property="og:url" content="https://subshock.co.uk/">
+
+<!-- Twitter/X card -->
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="SubShock — What are your subscriptions really costing you?">
+<meta name="twitter:description" content="Add up every subscription you're paying for. Get your real yearly total in under 60 seconds. Free, no signup.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#FAF8F2;
+    --paper-shadow:#E7E3D6;
+    --ink:#1C1B18;
+    --ink-soft:#4A473F;
+    --muted:#8C8879;
+    --perf:#D8D4C8;
+    --stamp:#B23A2E;
+    --stamp-dark:#8E2C22;
+    --line:#DAD6C8;
+    --focus:#1C1B18;
+  }
+
+  *{ box-sizing:border-box; }
+
+  html,body{
+    margin:0;
+    padding:0;
+    background:#EDEAE0;
+    color:var(--ink);
+    font-family:'IBM Plex Mono', monospace;
+    min-height:100%;
+  }
+
+  body{
+    display:flex;
+    justify-content:center;
+    padding:32px 16px 64px;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:0.01ms !important; transition-duration:0.01ms !important; }
+  }
+
+  .receipt-wrap{
+    width:100%;
+    max-width:420px;
+  }
+
+  .receipt{
+    background:var(--paper);
+    box-shadow: 0 1px 0 rgba(0,0,0,0.02), 0 18px 40px -20px rgba(28,27,24,0.35), 0 2px 6px rgba(28,27,24,0.08);
+    padding:28px 24px 8px;
+    position:relative;
+    transform: rotate(-0.4deg);
+  }
+
+  .receipt::before{
+    content:"";
+    position:absolute;
+    left:0; right:0; top:-8px;
+    height:14px;
+    background:
+      radial-gradient(circle at 10px 8px, #EDEAE0 6px, transparent 7px) repeat-x;
+    background-size: 22px 16px;
+  }
+
+  header.masthead{
+    text-align:center;
+    border-bottom:1px dashed var(--line);
+    padding-bottom:16px;
+    margin-bottom:18px;
+  }
+
+  .brand{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size:22px;
+    letter-spacing:2px;
+    margin:0;
+  }
+
+  .brand span{ color:var(--stamp); }
+
+  .subhead{
+    font-size:11px;
+    letter-spacing:1.5px;
+    color:var(--muted);
+    text-transform:uppercase;
+    margin-top:6px;
+  }
+
+  .meta-row{
+    display:flex;
+    justify-content:space-between;
+    font-size:11px;
+    color:var(--muted);
+    margin-top:10px;
+  }
+
+  .visually-hidden{
+    position:absolute;
+    width:1px; height:1px;
+    padding:0; margin:-1px;
+    overflow:hidden;
+    clip:rect(0,0,0,0);
+    white-space:nowrap;
+    border:0;
+  }
+
+  .currency-row{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    margin-top:12px;
+  }
+
+  .currency-row select{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    background:#fff;
+    border:1px solid var(--line);
+    color:var(--ink);
+    padding:6px 8px;
+    border-radius:2px;
+    min-height:36px;
+  }
+
+  .currency-note{
+    font-size:10px;
+    color:var(--muted);
+    text-align:center;
+    margin:4px 0 0;
+  }
+
+  .hook{
+    font-family:'Space Grotesk', sans-serif;
+    font-size:15px;
+    font-weight:500;
+    line-height:1.4;
+    text-align:center;
+    margin: 0 0 20px;
+    color: var(--ink-soft);
+  }
+
+  /* --- Line items --- */
+
+  .items{
+    margin-bottom:6px;
+    min-height:8px;
+  }
+
+  .item-row{
+    display:flex;
+    align-items:baseline;
+    gap:6px;
+    padding:7px 0;
+    font-size:13.5px;
+    border-bottom:1px dotted var(--line);
+  }
+
+  .item-name{
+    flex:0 1 auto;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+    max-width:52%;
+  }
+
+  .item-leader{
+    flex:1 1 auto;
+    border-bottom:1px dotted var(--muted);
+    height:0;
+    margin-bottom:5px;
+    min-width:8px;
+  }
+
+  .item-price{
+    flex:0 0 auto;
+    font-weight:600;
+    white-space:nowrap;
+  }
+
+  .item-freq{
+    flex:0 0 auto;
+    font-size:10px;
+    color:var(--muted);
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+  }
+
+  .void-btn{
+    flex:0 0 auto;
+    background:none;
+    border:none;
+    color:var(--muted);
+    font-family:inherit;
+    font-size:15px;
+    cursor:pointer;
+    padding:10px 6px;
+    min-width:32px;
+    min-height:32px;
+    line-height:1;
+  }
+  .void-btn:hover, .void-btn:focus-visible{ color:var(--stamp); }
+
+  .item-row{ flex-wrap:wrap; }
+  .item-name{ max-width:44%; }
+
+  .empty-note{
+    text-align:center;
+    color:var(--muted);
+    font-size:12.5px;
+    padding:18px 0;
+    font-style:italic;
+  }
+
+  /* --- Add form --- */
+
+  .add-form{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    padding:14px 0 16px;
+    border-bottom:1px dashed var(--line);
+    margin-bottom:14px;
+  }
+
+  .add-form input, .add-form select{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:16px;
+    background:#fff;
+    border:1px solid var(--line);
+    color:var(--ink);
+    padding:9px 10px;
+    border-radius:2px;
+    min-height:44px;
+  }
+
+  .add-form input:focus, .add-form select:focus, .add-form button:focus-visible{
+    outline:2px solid var(--focus);
+    outline-offset:1px;
+  }
+
+  #name-input{ flex:1 1 100%; }
+  #price-input{ flex:1 1 84px; }
+  #freq-input{ flex:1 1 90px; }
+
+  .add-btn{
+    flex:0 0 auto;
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size:13px;
+    letter-spacing:0.5px;
+    background:var(--ink);
+    color:var(--paper);
+    border:none;
+    border-radius:2px;
+    padding:9px 16px;
+    min-height:44px;
+    min-width:44px;
+    cursor:pointer;
+  }
+  .add-btn:hover{ background:#000; }
+
+  /* --- Running total --- */
+
+  .running{
+    display:flex;
+    justify-content:space-between;
+    font-size:13px;
+    color:var(--ink-soft);
+    padding-bottom:16px;
+  }
+  .running strong{ color:var(--ink); }
+
+  .calc-btn{
+    display:block;
+    width:100%;
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size:15px;
+    letter-spacing:1px;
+    text-transform:uppercase;
+    background:var(--stamp);
+    color:#fff;
+    border:none;
+    border-radius:2px;
+    padding:14px;
+    cursor:pointer;
+    margin-bottom:22px;
+    transition: transform 0.08s ease;
+  }
+  .calc-btn:hover{ background:var(--stamp-dark); }
+  .calc-btn:active{ transform: scale(0.98); }
+  .calc-btn:disabled{
+    background:#C9C5B8;
+    cursor:not-allowed;
+  }
+
+  /* --- Result --- */
+
+  .result{
+    display:none;
+    border-top:2px solid var(--ink);
+    padding-top:18px;
+    margin-bottom:6px;
+  }
+  .result.show{ display:block; animation: stampIn 0.35s ease; }
+
+  @keyframes stampIn{
+    0%{ opacity:0; transform: scale(1.15) rotate(-6deg); }
+    60%{ opacity:1; transform: scale(0.97) rotate(-3deg); }
+    100%{ opacity:1; transform: scale(1) rotate(-3deg); }
+  }
+
+  .result-line{
+    display:flex;
+    justify-content:space-between;
+    font-size:13px;
+    color:var(--ink-soft);
+    margin-bottom:4px;
+  }
+
+  .stamp-total{
+    text-align:center;
+    margin:16px 0 10px;
+  }
+
+  .stamp-total .amount{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size:clamp(26px, 9vw, 42px);
+    color:var(--stamp);
+    display:inline-block;
+    max-width:100%;
+    border:3px solid var(--stamp);
+    border-radius:6px;
+    padding:6px 14px;
+    transform: rotate(-3deg);
+    line-height:1.1;
+    white-space:nowrap;
+  }
+
+  .stamp-label{
+    font-size:11px;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    color:var(--stamp);
+    margin-top:8px;
+    font-weight:600;
+  }
+
+  .verdict{
+    font-family:'Space Grotesk', sans-serif;
+    font-size:14.5px;
+    line-height:1.5;
+    text-align:center;
+    color:var(--ink);
+    margin:16px 0 6px;
+  }
+
+  .footer-note{
+    text-align:center;
+    font-size:10.5px;
+    color:var(--muted);
+    letter-spacing:0.5px;
+    padding:16px 0 4px;
+  }
+
+  .reset-link{
+    display:block;
+    text-align:center;
+    font-size:12px;
+    color:var(--muted);
+    margin-top:10px;
+    background:none;
+    border:none;
+    font-family:inherit;
+    text-decoration:underline;
+    cursor:pointer;
+  }
+
+  .offers{
+    margin-top:18px;
+    padding-top:14px;
+    border-top:1px dashed var(--line);
+  }
+
+  .offers-heading{
+    font-size:10.5px;
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+    color:var(--muted);
+    text-align:center;
+    margin:0 0 10px;
+  }
+
+  .offer-card{
+    display:block;
+    text-decoration:none;
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:4px;
+    padding:12px 14px;
+    margin-bottom:10px;
+    position:relative;
+  }
+
+  .offer-card:hover{ border-color:var(--ink-soft); }
+
+  .offer-ad-tag{
+    display:inline-block;
+    font-size:9px;
+    font-weight:600;
+    letter-spacing:1px;
+    color:var(--muted);
+    background:var(--perf);
+    border-radius:2px;
+    padding:2px 5px;
+    margin-bottom:6px;
+  }
+
+  .offer-title{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size:14px;
+    color:var(--ink);
+    margin-bottom:3px;
+  }
+
+  .offer-desc{
+    font-size:12px;
+    color:var(--ink-soft);
+    line-height:1.4;
+  }
+
+  /* Perforated tear at the very bottom of the receipt */
+  .tear{
+    height:14px;
+    margin:0 -24px;
+    background:
+      radial-gradient(circle at 10px 6px, #EDEAE0 6px, transparent 7px) repeat-x;
+    background-size: 22px 14px;
+    background-position: 10px top;
+  }
+
+  @media (max-width: 340px){
+    .receipt{ padding:24px 16px 8px; }
+    .tear{ margin:0 -16px; }
+  }
+</style>
 </head>
 <body>
 
-  <main class="receipt-wrap">
-    <div class="receipt">
-      <h1>THE RECEIPT</h1>
-      <p class="subhead">Add every subscription you're paying for. We'll print your real total.</p>
+<div class="receipt-wrap">
+  <div class="receipt">
+
+    <header class="masthead">
+      <p class="brand">SUB<span>SHOCK</span></p>
+      <p class="subhead">Subscription Audit Receipt</p>
+      <div class="meta-row">
+        <span id="date-stamp"></span>
+        <span>NO. <span id="txn-id"></span></span>
+      </div>
+      <div class="currency-row">
+        <label for="currency-select" class="visually-hidden">Currency</label>
+        <select id="currency-select">
+          <option value="GBP" selected>£ GBP</option>
+          <option value="EUR">€ EUR</option>
+          <option value="USD">$ USD</option>
+        </select>
+      </div>
+      <p class="currency-note">Just labels the numbers you enter — no conversion.</p>
+    </header>
+
+    <p class="hook">Add every subscription you're paying for. We'll add it up so you don't have to.</p>
+
+    <div class="items" id="items-list">
+      <p class="empty-note" id="empty-note">— no items yet —</p>
     </div>
-  </main>
+
+    <form class="add-form" id="add-form">
+      <label for="name-input" class="visually-hidden">Subscription name</label>
+      <input type="text" id="name-input" placeholder="Subscription name (e.g. Netflix)" required maxlength="40" autocomplete="off">
+
+      <label for="price-input" class="visually-hidden">Price</label>
+      <input type="number" id="price-input" placeholder="Price" min="0" step="0.01" required inputmode="decimal">
+
+      <label for="freq-input" class="visually-hidden">Billing frequency</label>
+      <select id="freq-input">
+        <option value="month">/ month</option>
+        <option value="year">/ year</option>
+      </select>
+
+      <button type="submit" class="add-btn">Add</button>
+    </form>
+
+    <div class="running">
+      <span>Running total (monthly)</span>
+      <strong id="running-total" aria-live="polite">£0.00</strong>
+    </div>
+
+    <button class="calc-btn" id="calc-btn" disabled>Calculate my total</button>
+
+    <div class="result" id="result" role="status" aria-live="polite">
+      <div class="result-line"><span>Monthly total</span><strong id="result-monthly">£0.00</strong></div>
+      <div class="result-line"><span>Items counted</span><strong id="result-count">0</strong></div>
+
+      <div class="stamp-total">
+        <div class="amount" id="result-yearly">£0/yr</div>
+        <div class="stamp-label">Your real yearly spend</div>
+      </div>
+
+      <p class="verdict" id="verdict"></p>
+
+      <div class="offers" id="offers"></div>
+
+      <button class="reset-link" id="reset-btn">Start a new receipt</button>
+    </div>
+
+    <p class="footer-note">SUBSHOCK · FREE · NO SIGNUP · THIS RECEIPT IS NOT SAVED</p>
+    <div class="tear"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const items = [];
+  let nextId = 1;
+  let currency = 'GBP';
+
+  // --- Affiliate offer slots ---
+  // Replace each `href` with your real affiliate link once you have one.
+  // `rel` includes "sponsored" per Google/ASA guidance for paid links.
+  const OFFER_TIERS = [
+    {
+      max: 600,
+      offer: {
+        title: 'Track it so it doesn\u2019t creep back up',
+        desc: 'A free budgeting app that flags subscriptions automatically.',
+        href: '#'
+      }
+    },
+    {
+      max: 1200,
+      offer: {
+        title: 'Find out what you\u2019re actually still using',
+        desc: 'Link your accounts and see every recurring charge in one place.',
+        href: '#'
+      }
+    },
+    {
+      max: Infinity,
+      offer: {
+        title: 'Let someone else cancel the ones you don\u2019t need',
+        desc: 'A cancellation concierge service that does the annoying part for you.',
+        href: '#'
+      }
+    }
+  ];
+
+  const GENERIC_OFFER = {
+    title: 'Compare cashback and budgeting apps',
+    desc: 'See which finance app actually fits how you spend.',
+    href: '#'
+  };
+
+  function offerForYearly(yearly){
+    return (OFFER_TIERS.find(t => yearly <= t.max) || OFFER_TIERS[OFFER_TIERS.length - 1]).offer;
+  }
+
+  function renderOffers(yearly){
+    const offersEl = document.getElementById('offers');
+    const tierOffer = offerForYearly(yearly);
+    const cards = [tierOffer, GENERIC_OFFER];
+
+    offersEl.innerHTML = '<p class="offers-heading">Might help</p>' +
+      cards.map(o =>
+        '<a class="offer-card" href="' + o.href + '" target="_blank" rel="sponsored noopener noreferrer">' +
+          '<span class="offer-ad-tag">AD</span>' +
+          '<div class="offer-title">' + o.title + '</div>' +
+          '<div class="offer-desc">' + o.desc + '</div>' +
+        '</a>'
+      ).join('');
+  }
+
+  const currencySelect = document.getElementById('currency-select');
+  const itemsList = document.getElementById('items-list');
+  const emptyNote = document.getElementById('empty-note');
+  const nameInput = document.getElementById('name-input');
+  const priceInput = document.getElementById('price-input');
+  const freqInput = document.getElementById('freq-input');
+  const addForm = document.getElementById('add-form');
+  const runningTotalEl = document.getElementById('running-total');
+  const calcBtn = document.getElementById('calc-btn');
+  const resultEl = document.getElementById('result');
+  const resultMonthly = document.getElementById('result-monthly');
+  const resultYearly = document.getElementById('result-yearly');
+  const resultCount = document.getElementById('result-count');
+  const verdictEl = document.getElementById('verdict');
+  const resetBtn = document.getElementById('reset-btn');
+
+  function money(n){
+    try{
+      return new Intl.NumberFormat('en-GB', {
+        style: 'currency',
+        currency: currency,
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }).format(n);
+    } catch(e){
+      return '£' + n.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+  }
+
+  function monthlyEquivalent(item){
+    return item.freq === 'year' ? item.price / 12 : item.price;
+  }
+
+  function totalMonthly(){
+    return items.reduce((sum, it) => sum + monthlyEquivalent(it), 0);
+  }
+
+  function render(){
+    itemsList.innerHTML = '';
+    if(items.length === 0){
+      itemsList.appendChild(emptyNote);
+    } else {
+      items.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'item-row';
+        row.innerHTML =
+          '<span class="item-name">' + escapeHtml(item.name) + '</span>' +
+          '<span class="item-leader"></span>' +
+          '<span class="item-freq">' + (item.freq === 'year' ? '/yr' : '/mo') + '</span>' +
+          '<span class="item-price">' + money(item.price) + '</span>' +
+          '<button class="void-btn" data-id="' + item.id + '" aria-label="Remove ' + escapeHtml(item.name) + '">✕</button>';
+        itemsList.appendChild(row);
+      });
+    }
+
+    const monthly = totalMonthly();
+    runningTotalEl.textContent = money(monthly);
+    calcBtn.disabled = items.length === 0;
+
+    // hide result if the list changes after a calculation was shown
+    if(resultEl.classList.contains('show')){
+      resultEl.classList.remove('show');
+    }
+  }
+
+  function escapeHtml(str){
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  addForm.addEventListener('submit', function(e){
+    e.preventDefault();
+    const name = nameInput.value.trim();
+    const price = parseFloat(priceInput.value);
+    const freq = freqInput.value;
+    if(!name || isNaN(price) || price < 0) return;
+
+    items.push({ id: nextId++, name, price, freq });
+    nameInput.value = '';
+    priceInput.value = '';
+    freqInput.value = 'month';
+    nameInput.focus();
+    render();
+  });
+
+  itemsList.addEventListener('click', function(e){
+    const btn = e.target.closest('.void-btn');
+    if(!btn) return;
+    const id = Number(btn.dataset.id);
+    const idx = items.findIndex(it => it.id === id);
+    if(idx > -1){
+      items.splice(idx, 1);
+      render();
+    }
+  });
+
+  function verdictFor(yearly){
+    if(yearly < 200) return "Honestly? Not bad. Most people are way worse off.";
+    if(yearly < 600) return "That's a few nice dinners you're not having. Worth a look.";
+    if(yearly < 1200) return "That's a weekend trip, gone quietly, one month at a time.";
+    if(yearly < 2400) return "That's real money. Time to open every app and ask 'do I still use this?'";
+    return "That's a used car's worth of subscriptions. Go cancel something today.";
+  }
+
+  calcBtn.addEventListener('click', function(){
+    const monthly = totalMonthly();
+    const yearly = monthly * 12;
+    resultMonthly.textContent = money(monthly);
+    resultCount.textContent = items.length;
+    resultYearly.textContent = money(Math.round(yearly)).replace(/\.00$/, '') + '/yr';
+    verdictEl.textContent = verdictFor(yearly);
+    renderOffers(yearly);
+    resultEl.classList.add('show');
+    resultEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+
+  currencySelect.addEventListener('change', function(){
+    currency = currencySelect.value;
+    render();
+    if(resultEl.classList.contains('show')){
+      calcBtn.click();
+    }
+  });
+
+  resetBtn.addEventListener('click', function(){
+    items.length = 0;
+    render();
+    document.getElementById('offers').innerHTML = '';
+    nameInput.focus();
+  });
+
+  // Receipt masthead: date + fake transaction id, purely cosmetic
+  document.getElementById('date-stamp').textContent = new Date().toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' });
+  document.getElementById('txn-id').textContent = Math.floor(1000 + Math.random()*9000);
+
+  render();
+})();
+</script>
 
 </body>
 </html>
